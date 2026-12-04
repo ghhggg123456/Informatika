@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор</title>
+<style>
+@import url('https://googleapis.com');
+body {background-color: gray; font-family: "Inter", Arial, sans-serif; display: flex; flex-direction: column; align-items: center;}
+.columns { display: flex; gap: 8px; }
+.col { flex: 1 1 0; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 4px; }
+.block { display: flex; flex-direction: column; gap: 4px; }
+.preview { white-space: pre-wrap; font-family: monospace; font-size: 12px; max-height: 150px; overflow: auto; border: 1px solid #ccc; padding: 4px; }
+textarea { resize: vertical; max-width: 100%; }
+.block-name { font-weight: bold; }
+.blocks { border: 1px solid #999; padding: 4px; }
+.blocks > .block { padding: 4px; }
+.blocks > .block:nth-child(4n+1) { background: #aa9999; }
+.blocks > .block:nth-child(4n+2) { background: #99aaee; }
+.blocks > .block:nth-child(4n+3) { background: #99eeaa; }
+.blocks > .block:nth-child(4n+4) { background: #aa99ee; }
+.p {color: white; background: #333333; padding: 20px; font-weight: 600; font-size: 80%; border-radius: 8px}
+</style>
+</head>
+<body>
+
+<h2>Генератор сайта</h2>
+<p class=p>Короче, это генератор сайта дз по информатике на пятницу. Если вы не хотите разбираться с html - можете тут быстренько все сделать. Сказано было, что должна быть главная страничка и три дополнительные с какой-то информацией по вашей теме.</p>
+<p class=p>Вот тут четыре столбика, для каждой страницы. С помощью кнопок можете добавлять на страницу заголовки, обчный текст, а также ссылки и картинками. Обязательно добавте на главную страницу ссылки ведущие на три остальные.
+<p class=p>Когда я это пишу дз на пятницу еще нет в портале, так что в случае чего я сайт отредактирую.</p>
+<p class=p style="color: red">Я настоятельно не рекомендую использовать дипсик или друзей-программистов для выполнения этого задания, поскольку то что они напишут будет КАРДИНАЛЬНО отличаться от того, что потенциально могли бы написать вы. Разница в навыках верстки между новичком и человеком который занимается этим хотя бы неделю ОРГОМНА, не говоря уже о нейронках.</p>
+<p class=p style="color: lime">Гайд: каждый столбик соответствует одной странице вашего сайта. Вверху каждого столбка есть кнопочки для добавления элементов на страницу (заголовки, текст, картинки и ссылки). А также кнопка для выбора цвета заднего фона страницы и варианты расположения текста (лево, центр, право). Добавляя какой-то элемент он будет появляться в столбике и вы сможете настроить его содержимое</p>
+<p class=p style="color: yellow">Вроде Игорь, Матвей и кто-то еще умеют писать сайты. Если вы умеете писать html и css - пожалуйста, напишие сайт самостоятельно</p>
+<p class=p style="color: aqua">Если вы хотите научиться писать сайты, то я могу порекомендовать вам вот этот замечательный сайт, там по чуть-чуть даются азы верстки, если у вас есть лишнее время и желание основательно научиться, можете пройти: <a href="https://code.mu/ru/markup/book/prime/">https://code.mu/ru/markup/book/prime/</a>, ну или посмотрите ролики на ютубе.</p>
+<p class=p>Если у вас есть желание сделать этот шаблонный сайт красивее (что я очень рекомендую), то можете посправшивать у дипсика про вот эти штуки: теги курсивного и жирно начертаний, атрибут color чтобы делать цветной текст, теги заголовков h1-h6. Если хочется что-то совсем крутое сделать: спросите про то, как пользоваться CSS</p>
+<p class=p style="color: red">Генератор не сохраняет настройки при перезагрузке страницы! Картинки нужны в формате PNG. Настраиваемая ширина картинки не работает и мне лень это фиксить. Если очень нужно: добавте к картинке рядом с src атрибут <span style="color: white">style="width: 10vw"</span>, где 10 - ширина картинки</p>
+
+<div class="columns" id="columns"></div>
+
+<h3>Сохранение</h3>
+<div class="row">
+  <textarea id="zipname" rows="1" placeholder="Название zip-архива (обязательно)"></textarea>
+  <button id="save">Собрать в zip архив</button>
+</div>
+
+<img src="img.png" style="width: 40vw; border: 2px solid red; margin: 30px">
+<a href="./site/index.html">Пример собранный как на картинке сверху</a>
+
+<script>
+const TYPES = { heading: 'Заголовок', text: 'Текст', image: 'Картинка', link: 'Ссылка' };
+
+const TARGETS = [
+  ['index.html', 'main (главная)'],
+  ['1.html', 'страница 1'],
+  ['2.html', 'страница 2'],
+  ['3.html', 'страница 3']
+];
+
+const state = [
+  { file: 'index.html', title: 'Главная страничка', bg: '#ffffff', align: 'left', blocks: [] },
+  { file: '1.html',     title: 'Страница 1',        bg: '#ffffff', align: 'left', blocks: [] },
+  { file: '2.html',     title: 'Страница 2',        bg: '#ffffff', align: 'left', blocks: [] },
+  { file: '3.html',     title: 'Страница 3',        bg: '#ffffff', align: 'left', blocks: [] }
+];
+
+const containers = new Map();
+let seq = 0;
+
+function newBlock(type) {
+  const b = { id: ++seq, type: type };
+  if (type === 'heading') { b.text = 'Заголовок'; }
+  if (type === 'text')    { b.text = 'Текст'; }
+  if (type === 'image')   {
+    b.fileData = null;
+    b.ext = '.png';
+    b.originalName = '';
+    b.customWidth = false;
+    b.widthVw = 50;
+  }
+  if (type === 'link')    { b.text = 'Ссылка'; b.target = 'index.html'; }
+  return b;
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function textToHtml(s) {
+  return esc(s).replace(/\r\n|\r|\n/g, '<br>');
+}
+
+function alignAttr(align) {
+  return align && align !== 'left' ? ' align="' + align + '"' : '';
+}
+
+function computeImageNames() {
+  let n = 0;
+  const names = new Map();
+  state.forEach(function (page) {
+    page.blocks.forEach(function (b) {
+      if (b.type === 'image' && b.fileData) {
+        n++;
+        names.set(b.id, n + b.ext);
+      }
+    });
+  });
+  return names;
+}
+
+function blockHtml(block, pageAlign, imageNames) {
+  const al = alignAttr(pageAlign);
+
+  if (block.type === 'heading') {
+    return '\t<h1' + al + '>' + textToHtml(block.text) + '</h1>';
+  }
+
+  if (block.type === 'text') {
+    return '\t<p' + al + '>' + textToHtml(block.text) + '</p>';
+  }
+
+  if (block.type === 'image') {
+    if (!block.fileData) return '';
+    const src = imageNames.get(block.id) || '';
+    const alt = block.originalName ? ' alt="' + esc(block.originalName) + '"' : '';
+    const w = block.customWidth ? ' width="' + block.widthVw + 'vw"' : '';
+    return '\t<p' + al + '><img src="' + esc(src) + '"' + alt + w + '></p>';
+  }
+
+  if (block.type === 'link') {
+    return '\t<p' + al + '><a href="' + block.target + '">' + esc(block.text) + '</a></p>';
+  }
+
+  return '';
+}
+
+function generatePage(page, imageNames) {
+  const out = [];
+
+  out.push('<!DOCTYPE html>');
+  out.push('<html lang="ru">');
+  out.push('<head>');
+  out.push('\t<meta charset="utf-8">');
+  out.push('\t<meta name="viewport" content="width=device-width, initial-scale=1">');
+  out.push('</head>');
+
+  const bgAttr = page.bg && page.bg.toLowerCase() !== '#ffffff'
+    ? ' bgcolor="' + page.bg + '"'
+    : '';
+  out.push('<body' + bgAttr + '>');
+
+  page.blocks.forEach(function (b) {
+    const html = blockHtml(b, page.align, imageNames);
+    if (html) out.push(html);
+  });
+
+  out.push('</body>');
+  out.push('</html>');
+
+  return out.join('\n');
+}
+
+function updatePagePreview(page) {
+  if (!page.previewEl) return;
+  const names = computeImageNames();
+  page.previewEl.textContent = generatePage(page, names);
+}
+
+function updateAllPreviews() {
+  const names = computeImageNames();
+  state.forEach(function (page) {
+    if (page.previewEl) page.previewEl.textContent = generatePage(page, names);
+  });
+}
+
+function refreshBlocks(page) {
+  const el = containers.get(page);
+  if (!el) return;
+  el.innerHTML = '';
+  page.blocks.forEach(function (block, i) {
+    el.appendChild(renderBlock(page, block, i));
+  });
+}
+
+function renderBlock(page, block, index) {
+  const wrap = document.createElement('div');
+  wrap.className = 'block';
+
+  const head = document.createElement('div');
+  head.className = 'row';
+
+  const name = document.createElement('span');
+  name.className = 'block-name';
+  name.textContent = TYPES[block.type];
+
+  const del = document.createElement('button');
+  del.textContent = 'Удалить';
+  del.onclick = function () {
+    page.blocks.splice(index, 1);
+    refreshBlocks(page);
+    updateAllPreviews();
+  };
+
+  head.appendChild(name);
+  head.appendChild(del);
+  wrap.appendChild(head);
+
+  if (block.type === 'heading' || block.type === 'text') {
+    const ta = document.createElement('textarea');
+    ta.rows = block.type === 'heading' ? 1 : 3;
+    ta.value = block.text;
+    ta.oninput = function () {
+      block.text = ta.value;
+      updatePagePreview(page);
+    };
+    wrap.appendChild(ta);
+  }
+
+  if (block.type === 'image') {
+    const info = document.createElement('span');
+    info.textContent = block.originalName || 'файл не выбран';
+
+    const file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.onchange = function () {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        block.fileData = new Uint8Array(reader.result);
+        block.originalName = f.name;
+        const dotIdx = f.name.lastIndexOf('.');
+        block.ext = dotIdx > 0 ? f.name.slice(dotIdx).toLowerCase() : '.png';
+        info.textContent = f.name;
+        updateAllPreviews();
+      };
+      reader.readAsArrayBuffer(f);
+    };
+
+    wrap.appendChild(file);
+    wrap.appendChild(info);
+
+    const cbRow = document.createElement('div');
+    cbRow.className = 'row';
+
+    const cbLabel = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = block.customWidth;
+    cbLabel.appendChild(cb);
+    cbLabel.appendChild(document.createTextNode(' Настраиваемая ширина картинки'));
+    cbRow.appendChild(cbLabel);
+    wrap.appendChild(cbRow);
+
+    const widthRow = document.createElement('div');
+    widthRow.className = 'row';
+    widthRow.hidden = !block.customWidth;
+
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = 0;
+    range.max = 100;
+    range.value = block.widthVw;
+
+    const val = document.createElement('span');
+    val.textContent = block.widthVw + 'vw';
+
+    range.oninput = function () {
+      block.widthVw = Number(range.value);
+      val.textContent = block.widthVw + 'vw';
+      updatePagePreview(page);
+    };
+
+    cb.onchange = function () {
+      block.customWidth = cb.checked;
+      widthRow.hidden = !block.customWidth;
+      updatePagePreview(page);
+    };
+
+    widthRow.appendChild(range);
+    widthRow.appendChild(val);
+    wrap.appendChild(widthRow);
+  }
+
+  if (block.type === 'link') {
+    const txt = document.createElement('input');
+    txt.type = 'text';
+    txt.value = block.text;
+    txt.oninput = function () {
+      block.text = txt.value;
+      updatePagePreview(page);
+    };
+    wrap.appendChild(txt);
+
+    const sel = document.createElement('select');
+    TARGETS.forEach(function (pair) {
+      const o = document.createElement('option');
+      o.value = pair[0];
+      o.textContent = pair[1];
+      sel.appendChild(o);
+    });
+    sel.value = block.target;
+    sel.onchange = function () {
+      block.target = sel.value;
+      updatePagePreview(page);
+    };
+    wrap.appendChild(sel);
+  }
+
+  return wrap;
+}
+
+function buildUI() {
+  const root = document.getElementById('columns');
+
+  state.forEach(function (page) {
+    const col = document.createElement('div');
+    col.className = 'col';
+
+    const h = document.createElement('h3');
+    h.textContent = page.title;
+    col.appendChild(h);
+
+    const previewEl = document.createElement('div');
+    previewEl.className = 'preview';
+    col.appendChild(previewEl);
+    page.previewEl = previewEl;
+
+    const addRow = document.createElement('div');
+    addRow.className = 'row';
+
+    ['heading', 'text', 'image', 'link'].forEach(function (type) {
+      const b = document.createElement('button');
+      b.textContent = '+ ' + TYPES[type];
+      b.onclick = function () {
+        page.blocks.push(newBlock(type));
+        refreshBlocks(page);
+        updateAllPreviews();
+      };
+      addRow.appendChild(b);
+    });
+
+    col.appendChild(addRow);
+
+    const setRow = document.createElement('div');
+    setRow.className = 'row';
+
+    const bg = document.createElement('input');
+    bg.type = 'color';
+    bg.value = page.bg;
+    bg.title = 'Цвет фона';
+    bg.oninput = function () {
+      page.bg = bg.value;
+      updatePagePreview(page);
+    };
+
+    const align = document.createElement('select');
+    [['left', 'Слева'], ['center', 'По центру'], ['right', 'Справа']].forEach(function (p) {
+      const o = document.createElement('option');
+      o.value = p[0];
+      o.textContent = p[1];
+      align.appendChild(o);
+    });
+    align.value = page.align;
+    align.onchange = function () {
+      page.align = align.value;
+      updatePagePreview(page);
+    };
+
+    setRow.appendChild(bg);
+    setRow.appendChild(align);
+    col.appendChild(setRow);
+
+    const blocksEl = document.createElement('div');
+    blocksEl.className = 'blocks';
+    col.appendChild(blocksEl);
+    containers.set(page, blocksEl);
+
+    root.appendChild(col);
+  });
+
+  state.forEach(function (page) {
+    refreshBlocks(page);
+  });
+  updateAllPreviews();
+}
+
+function crc32(data) {
+  if (!crc32.table) {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      t[i] = c >>> 0;
+    }
+    crc32.table = t;
+  }
+
+  const t = crc32.table;
+  let crc = 0xFFFFFFFF;
+
+  for (let i = 0; i < data.length; i++) {
+    crc = t[(crc ^ data[i]) & 0xFF] ^ (crc >>> 8);
+  }
+
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function concatBytes(list) {
+  let len = 0;
+  for (const a of list) len += a.length;
+
+  const out = new Uint8Array(len);
+  let p = 0;
+
+  for (const a of list) {
+    out.set(a, p);
+    p += a.length;
+  }
+
+  return out;
+}
+
+function u16(n) {
+  return new Uint8Array([n & 255, (n >>> 8) & 255]);
+}
+
+function u32(n) {
+  return new Uint8Array([
+    n & 255,
+    (n >>> 8) & 255,
+    (n >>> 16) & 255,
+    (n >>> 24) & 255
+  ]);
+}
+
+function buildZip(files) {
+  const enc = new TextEncoder();
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+
+  files.forEach(function (f) {
+    const nameBytes = enc.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+
+    const local = concatBytes([
+      u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
+      u32(crc), u32(data.length), u32(data.length),
+      u16(nameBytes.length), u16(0),
+      nameBytes, data
+    ]);
+
+    locals.push(local);
+
+    centrals.push(concatBytes([
+      u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0),
+      u32(crc), u32(data.length), u32(data.length),
+      u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0),
+      u32(0), u32(offset),
+      nameBytes
+    ]));
+
+    offset += local.length;
+  });
+
+  let centralSize = 0;
+  centrals.forEach(function (c) { centralSize += c.length; });
+
+  const end = concatBytes([
+    u32(0x06054b50), u16(0), u16(0),
+    u16(files.length), u16(files.length),
+    u32(centralSize), u32(offset), u16(0)
+  ]);
+
+  return new Blob(locals.concat(centrals, [end]), { type: 'application/zip' });
+}
+
+document.getElementById('save').onclick = function () {
+  let name = document.getElementById('zipname').value.trim();
+
+  if (!name) {
+    alert('Введите название zip-архива');
+    return;
+  }
+
+  if (!/\.zip$/i.test(name)) name += '.zip';
+
+  const enc = new TextEncoder();
+  const names = computeImageNames();
+  const files = [];
+
+  state.forEach(function (page) {
+    files.push({ name: page.file, data: enc.encode(generatePage(page, names)) });
+  });
+
+  state.forEach(function (page) {
+    page.blocks.forEach(function (b) {
+      if (b.type === 'image' && b.fileData) {
+        files.push({ name: names.get(b.id), data: b.fileData });
+      }
+    });
+  });
+
+  const blob = buildZip(files);
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(function () {
+    URL.revokeObjectURL(url);
+  }, 2000);
+};
+
+buildUI();
+</script>
+
+</body>
+</html>
